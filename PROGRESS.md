@@ -1,28 +1,41 @@
-# Branch 01 learning progress
+# Mini harness learning progress
 
-Read PLAN.md for the roadmap. Work in my-harness. Build from scratch and skip the sibling reference implementation, per the learner's updated preference. Teach one exercise at a time, show exact code changes with placement, and explain them slowly for a Python and AI beginner. The learner normally makes the edits and will explicitly ask when they want edits applied.
+Read [PLAN.md](PLAN.md) for the roadmap. Work in `my-harness` and build from scratch. The learner prefers to skip the sibling reference implementation, use pip and venv, and write the code themselves unless they explicitly ask for edits. Teach one exercise at a time with exact placement and a slow explanation.
 
-## Current code
+## What works so far
 
-- src/chat.py builds a new message list with the system instruction first, followed by the full conversation. The Exercise 1 role and history length checks passed.
-- reply calls model.invoke and returns response.content. The learner confirmed that a complete reply through ChatOllama worked.
-- stream_reply reads .content from chunks and skips empty ones. The terminal prints each piece immediately on the same line. Streaming with PracticeModel was verified. The assistant's live Ollama streaming check timed out, so live streaming is unverified.
-- PracticeModel echoes the final message. create_model(provider) is already present and selects "practice" or "ollama", raising ValueError for other names. The current demo selects "ollama" and uses qwen3-vl:2b-instruct. The saved factory has been inspected, with its provider paths still to verify.
+- `src/chat.py` prepends the system message to the full history. The role order and original history length checks passed.
+- `reply()` returns the complete response, and `stream_reply()` yields nonempty chunks. The learner confirmed a complete Ollama reply, and streaming was verified with the practice model. The assistant's direct live Ollama streaming check timed out.
+- `get_provider()` loads the project-root `.env` and reads `MODEL`, defaulting to `ollama`. A PowerShell environment variable takes precedence. The factory selects `PracticeModel` or Ollama with `qwen3-vl:2b-instruct` and raises `ValueError` for unknown providers. The terminal demo uses a main guard so importing the module stays quiet.
+- `frontend/app.py` imports the chat functions, displays a chat input, streams replies, and stores both roles in `st.session_state.history`. The app redraws earlier messages on each rerun. A Streamlit test confirmed a practice reply before the session-history exercise. The turn-two check is still pending.
+- The public repository is [Anish407/myharness](https://github.com/Anish407/myharness). Before this progress update, local and remote-tracking `main` were at `d8f220c`. The README includes a chat screenshot and describes the plan to use Ollama now and add Amazon Bedrock later. Git ignores the local `.env`, virtual environment, caches, and VS Code files. The repository includes `.env.example`.
 
-## Local setup
+## Run locally
 
-Use PowerShell from the my-harness root. The existing virtual environment is inside src and the dependency is in requirements.txt. Use pip and venv. The learner does not have uv.
+Use PowerShell from the project root. The existing virtual environment is in `src/.venv`.
 
-~~~powershell
-.\src\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python src\chat.py
-~~~
+```powershell
+.\src\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:MODEL = "practice"
+.\src\.venv\Scripts\python.exe -m streamlit run frontend/app.py
+```
 
-You can also run the script directly with .\src\.venv\Scripts\python.exe src\chat.py. Select src\.venv\Scripts\python.exe in VS Code. Keep Ollama running for the Qwen check.
+For Ollama, clear the override with `Remove-Item Env:MODEL`, set `MODEL=ollama` in the local `.env`, and keep Ollama running.
 
-## Resume here
+## Branch 02 complete
 
-Start with the model factory exercise already in the file. Show how to change the demo line to model = create_model("practice") and verify that it prints "You said: Can you help me?". Then switch to "ollama" and verify that Qwen streams. After that, the next coding exercise is to put the demo under if __name__ == "__main__": so the future Streamlit app can import the chat code without running the terminal demo.
+- **New chat** clears the Streamlit session history. The learner confirmed it works.
+- `src/tools.py` defines `lookup_policy(question)` and `lookup_name_info(name)`. The policy tool reads `docs/leave_policy.txt` on each matching lookup. The learner confirmed the document-backed lookup works in Streamlit.
+- `agent_reply()` in `src/chat.py` binds both tools, runs every tool call from the first Ollama response, and appends a `ToolMessage` with the matching call ID for each result. It then streams the final reply. Streamlit uses `st.write_stream()` and stores the combined answer in history. The practice provider still uses `stream_reply()`.
+- The learner traced the tool request, tool result, and final UI answer for each tool individually. An offline test exercised two calls in one response and verified dispatch, call IDs, and final streaming. A live Ollama turn requesting both tools together was not verified.
 
-Remaining Branch 01 work includes project setup and provider configuration, the Streamlit chat with session history and a New chat button, the terminal lesson and setup check, and automated tests and offline CI. Finish by checking what the model receives on turn two and verifying that New chat clears history.
+## Branch 03 starts here
+
+- **MCP connections.** Build a small directory MCP server and connect a client that can discover and call its lookup tool.
+- First exercise. Start the server and verify that the client can list its tools and call the directory lookup directly. Add the MCP tool to the agent loop in a later exercise.
+- Keep the existing layout and use pip with the current virtual environment.
+
+## Deferred work
+
+- Deferred packaging work includes `pyproject.toml`, the installable package layout, and editable installation.
+- Open Branch 01 follow-up work includes inspecting the exact model input on turn two, the command-line lesson, setup checks, automated tests, and offline CI.
