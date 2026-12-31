@@ -2,7 +2,7 @@ import streamlit as st
 
 from src.chat import create_model, get_provider, stream_reply
 
-st.title("Mini ChatGPT")
+st.title("My ChatGPT")
 
 if "history" not in st.session_state:
     st.session_state.history = []
